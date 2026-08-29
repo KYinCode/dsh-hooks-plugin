@@ -13,7 +13,31 @@ import {
   collectStringLeaves,
   parseHookOutput,
   applyOnceFilter,
+  apply,
+  inject,
 } from '../index.mjs'
+
+test('apply: terminal contexts without webServer remain loadable', () => {
+  const ctx = new Proxy(
+    {
+      get() {
+        return undefined
+      },
+      logger: { info() {}, warn() {}, error() {} },
+      on() {},
+      effect() {},
+    },
+    {
+      get(target, property, receiver) {
+        if (property === 'webServer') throw new Error('webServer was accessed directly')
+        return Reflect.get(target, property, receiver)
+      },
+    },
+  )
+
+  assert.deepEqual(inject, [])
+  assert.doesNotThrow(() => apply(ctx))
+})
 
 test('matchesPattern: empty and * match all (CC 1346)', () => {
   assert.equal(matchesPattern('Write', ''), true)
