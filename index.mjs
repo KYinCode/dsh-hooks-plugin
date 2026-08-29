@@ -44,7 +44,7 @@ import { readFile, writeFile, appendFile, mkdir, rm, rename, stat } from 'node:f
 import { dirname, join, basename } from 'node:path'
 
 export const name = 'dsh-hooks'
-export const inject = ['webServer']
+export const inject = []
 
 const DSH_HOME = process.env.DSH_HOME || join(process.env.USERPROFILE || '', '.dsh')
 const LOG_FILE = join(DSH_HOME, 'logs', 'dsh-hooks', 'dsh-hooks.log')
@@ -1237,13 +1237,12 @@ export function apply(ctx) {
     enqueue(state, () => executeHooks(ctx, state, state.agent, 'SubagentEnd', hookInput)).catch(() => {})
   })
 
-  // Client console data channel (v1: HTTP route on the web carrier; the
-  // dynamic-plugin harness.handle private RPC is not available to static
-  // bundles). The floating console polls /dsh-hooks/recent. `webServer` is a
-  // declared hard dependency (inject), so cordis waits for the service before
-  // apply runs and this route always registers — no service-absence gap.
-  {
-    const dispose = ctx.webServer.register({
+  // Client console data channel (v1: HTTP route on the web carrier). TUI has
+  // no webServer; use the soft service lookup so hooks still apply in terminal
+  // profiles.
+  const webServer = ctx.get('webServer')
+  if (webServer && typeof webServer.register === 'function') {
+    const dispose = webServer.register({
       kind: 'prefix',
       path: '/dsh-hooks',
       handler: async (req, res) => {
